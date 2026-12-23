@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { situacao, type Ensaio } from '../../core/campanha.ts'
 import { CANAIS, type Alvo, type Faixa, type Regras } from '../../core/tipos.ts'
+import { Estampa, Objeto } from '../desenhos.tsx'
 import { deCampo, paraCampo, useTudo, type Tudo } from '../dados.ts'
 import { api, useDados } from '../kit/api.ts'
 import { dataHora, dinheiro, numero, pct } from '../kit/formato.ts'
 import { ir } from '../kit/rota.ts'
-import { Barras } from '../kit/graficos.tsx'
-import { Botao, Campo, Cartao, Estado, Selo, Topo, Vazio, tentar } from '../kit/ui.tsx'
+import { Botao, Campo, Estado, Selo, Topo, Vazio, tentar } from '../kit/ui.tsx'
 import { Dinheiro } from '../pecas.tsx'
 import { NOME_SITUACAO, TOM_SITUACAO } from './Campanhas.tsx'
 
@@ -28,8 +28,8 @@ const mudou = (a: Regras, b: Regras) => CAMPOS.filter(([, f]) => JSON.stringify(
 export function Editor({ id }: { id: number | null }) {
   const tudo = useTudo()
   const atual = tudo.dados?.campanhas.find((c) => c.id === id)
-  if (tudo.dados && id !== null && !atual) return <><Topo titulo="Campanha não encontrada" /><Vazio><a href="#/campanhas">Ver campanhas</a></Vazio></>
-  if (!tudo.dados) return <><h1 className="so-leitor">Campanha</h1><Estado {...tudo}>{null}</Estado></>
+  if (tudo.dados && id !== null && !atual) return <div className="pagina"><Topo titulo="Campanha não encontrada" /><Vazio><a href="#/campanhas">Ver campanhas</a></Vazio></div>
+  if (!tudo.dados) return <div className="pagina"><h1 className="so-leitor">Campanha</h1><Estado {...tudo}>{null}</Estado></div>
   const { id: _, versao, ...regras } = atual ?? { ...inicial(), id: 0, versao: 0 }
   return <Formulario key={versao} t={tudo.dados} id={id} versao={versao} regras={regras} recarregar={tudo.recarregar} />
 }
@@ -48,52 +48,62 @@ function Formulario({ t, id, versao, regras, recarregar }: { t: Tudo; id: number
   const proximoMinimo = Math.max(0, ...f.faixas.map((x) => x.minimo ?? 0))
   return (
     <>
-      <Topo titulo={id === null ? 'Nova campanha' : regras.nome} sub={<><Selo tom={TOM_SITUACAO[s]}>{NOME_SITUACAO[s]}</Selo>{versao > 0 && ` versão ${versao}`}</>}>
-        <Botao onClick={() => ir('/campanhas')}>Voltar</Botao><Botao tipo="primario" disabled={igual} onClick={() => void gravar()}>Gravar</Botao>
-      </Topo>
+      <h1 className="so-leitor">{id === null ? 'Nova campanha' : regras.nome}</h1>
+      <div className="papel-campanha">
+        <Estampa id={id ?? 0} escala={1.8} />
+        <div className="cartao-nome">
+          <input aria-label="Nome" placeholder="Nome" value={f.nome} maxLength={60} onChange={(e) => mudar({ nome: e.target.value })} />
+          <div><Selo tom={TOM_SITUACAO[s]}>{NOME_SITUACAO[s]}</Selo>{versao > 0 && <small className="mudo">versão {versao}</small>}<span className="acoes"><Botao onClick={() => ir('/campanhas')}>Voltar</Botao><Botao tipo="primario" disabled={igual} onClick={() => void gravar()}>Gravar</Botao></span></div>
+        </div>
+      </div>
       <div className="editor">
-        <div className="grade">
-          <Cartao titulo="Quando e onde">
-            <div className="grade g3">
-              <Campo rotulo="Nome">{(i) => <input id={i} value={f.nome} maxLength={60} onChange={(e) => mudar({ nome: e.target.value })} />}</Campo>
-              <Campo rotulo="Início">{(i) => <input id={i} type="datetime-local" value={paraCampo(f.inicio)} onChange={(e) => e.target.value && mudar({ inicio: deCampo(e.target.value) })} />}</Campo>
-              <Campo rotulo="Fim">{(i) => <input id={i} type="datetime-local" value={f.fim ? paraCampo(f.fim) : ''} onChange={(e) => mudar({ fim: e.target.value ? deCampo(e.target.value) : null })} />}</Campo>
-            </div>
-            <div className="opcoes">
-              <div className="fichas" role="group" aria-label="Canais">{CANAIS.map((c) => <Ficha key={c} ligada={f.canais.includes(c)} aoTrocar={() => mudar({ canais: CANAIS.filter((x) => (x === c) !== f.canais.includes(x)) })}>{c}</Ficha>)}{!f.canais.length && <small className="mudo">Vale em todos</small>}</div>
-              <label className="caixa"><input type="checkbox" checked={f.ativa} onChange={(e) => mudar({ ativa: e.target.checked })} />Ativa</label>
-            </div>
-          </Cartao>
-          <Cartao titulo="Faixas" acao={<Botao pequeno disabled={f.faixas.length >= 6 || !t.brindes.length} onClick={() => mudar({ faixas: [...f.faixas, { chave: ++seq, minimo: proximoMinimo + 10000, brindeId: t.brindes[0]!.id, qtd: 1 }] })}>Nova faixa</Botao>}>
+        <div className="editor-regras">
+          <section className="bloco-faixas">
+            <header><h2>Faixas</h2><Botao pequeno disabled={f.faixas.length >= 6 || !t.brindes.length} onClick={() => mudar({ faixas: [...f.faixas, { chave: ++seq, minimo: proximoMinimo + 10000, brindeId: t.brindes[0]!.id, qtd: 1 }] })}>Nova faixa</Botao></header>
             {!f.faixas.length && <Vazio>Nenhuma faixa</Vazio>}
-            <ul className="faixas">{f.faixas.map((x, n) => (
+            <ul className="degraus">{f.faixas.map((x, n) => (
               <li key={x.chave}>
-                <span className="mudo">A partir de</span><Dinheiro rotulo={`Valor da faixa ${n + 1}`} valor={x.minimo} aoMudar={(minimo) => mudarFaixa(x.chave, { minimo })} />
-                <input type="number" min="1" max="999" aria-label={`Quantidade da faixa ${n + 1}`} value={x.qtd || ''} onChange={(e) => mudarFaixa(x.chave, { qtd: Math.trunc(Number(e.target.value)) })} />
-                <select aria-label={`Brinde da faixa ${n + 1}`} value={x.brindeId} onChange={(e) => mudarFaixa(x.chave, { brindeId: Number(e.target.value) })}>{t.brindes.map((b) => <option key={b.id} value={b.id}>{b.nome} ({b.livre} livres)</option>)}</select>
-                <Botao tipo="fantasma" pequeno aria-label={`Tirar faixa ${n + 1}`} onClick={() => mudar({ faixas: f.faixas.filter((y) => y.chave !== x.chave) })}>×</Botao>
+                <div className="degrau-brinde"><Objeto nome={t.brindes.find((b) => b.id === x.brindeId)?.icone} tam={104} /><button type="button" className="fechar" aria-label={`Tirar faixa ${n + 1}`} onClick={() => mudar({ faixas: f.faixas.filter((y) => y.chave !== x.chave) })}>×</button></div>
+                <div className="degrau-valor"><small>A partir de</small><Dinheiro rotulo={`Valor da faixa ${n + 1}`} valor={x.minimo} aoMudar={(minimo) => mudarFaixa(x.chave, { minimo })} /></div>
+                <div className="degrau-leva"><input type="number" min="1" max="999" aria-label={`Quantidade da faixa ${n + 1}`} value={x.qtd || ''} onChange={(e) => mudarFaixa(x.chave, { qtd: Math.trunc(Number(e.target.value)) })} />
+                  <select aria-label={`Brinde da faixa ${n + 1}`} value={x.brindeId} onChange={(e) => mudarFaixa(x.chave, { brindeId: Number(e.target.value) })}>{t.brindes.map((b) => <option key={b.id} value={b.id}>{b.nome} ({b.livre} livres)</option>)}</select></div>
               </li>
             ))}</ul>
             <Campo rotulo="Se o brinde da faixa acabar">{(i) => <select id={i} value={f.semEstoque} onChange={(e) => mudar({ semEstoque: e.target.value as Regras['semEstoque'] })}><option value="desce">Dar o da faixa anterior</option><option value="nada">Não dar brinde</option></select>}</Campo>
-          </Cartao>
-          <Cartao titulo="Itens que contam">
+          </section>
+          <section>
+            <h2>Quando e onde</h2>
+            <div className="grade">
+              <div className="grade g2">
+                <Campo rotulo="Início">{(i) => <input id={i} type="datetime-local" value={paraCampo(f.inicio)} onChange={(e) => e.target.value && mudar({ inicio: deCampo(e.target.value) })} />}</Campo>
+                <Campo rotulo="Fim">{(i) => <input id={i} type="datetime-local" value={f.fim ? paraCampo(f.fim) : ''} onChange={(e) => mudar({ fim: e.target.value ? deCampo(e.target.value) : null })} />}</Campo>
+              </div>
+              <div className="fichas" role="group" aria-label="Canais">{CANAIS.map((c) => <Ficha key={c} ligada={f.canais.includes(c)} aoTrocar={() => mudar({ canais: CANAIS.filter((x) => (x === c) !== f.canais.includes(x)) })}>{c}</Ficha>)}{!f.canais.length && <small className="mudo">Vale em todos</small>}</div>
+              <label className="caixa"><input type="checkbox" checked={f.ativa} onChange={(e) => mudar({ ativa: e.target.checked })} />Ativa</label>
+            </div>
+          </section>
+          <section>
+            <h2>Itens que contam</h2>
             <div className="grade g2">
               <EscolhaAlvo titulo="Incluir" vazio="Todos" alvo={f.incluir} t={t} aoMudar={(incluir) => mudar({ incluir })} />
               <EscolhaAlvo titulo="Excluir" vazio="Nenhum" alvo={f.excluir} t={t} aoMudar={(excluir) => mudar({ excluir })} />
             </div>
-          </Cartao>
-          <Cartao titulo="Disputa">
-            <div className="grade g3">
-              <Campo rotulo="Prioridade" dica="Maior decide antes">{(i) => <input id={i} type="number" min="0" max="999" value={f.prioridade} onChange={(e) => mudar({ prioridade: Math.trunc(Number(e.target.value)) })} />}</Campo>
-              <Campo rotulo="Limite por cliente" dica="Em pedidos">{(i) => <input id={i} type="number" min="1" max="999" placeholder="Sem limite" value={f.limitePorCliente ?? ''} onChange={(e) => mudar({ limitePorCliente: e.target.value ? Math.trunc(Number(e.target.value)) : null })} />}</Campo>
+          </section>
+          <section>
+            <h2>Disputa</h2>
+            <div className="grade">
+              <div className="grade g2">
+                <Campo rotulo="Prioridade" dica="Maior decide antes">{(i) => <input id={i} type="number" min="0" max="999" value={f.prioridade} onChange={(e) => mudar({ prioridade: Math.trunc(Number(e.target.value)) })} />}</Campo>
+                <Campo rotulo="Limite por cliente" dica="Em pedidos">{(i) => <input id={i} type="number" min="1" max="999" placeholder="Sem limite" value={f.limitePorCliente ?? ''} onChange={(e) => mudar({ limitePorCliente: e.target.value ? Math.trunc(Number(e.target.value)) : null })} />}</Campo>
+              </div>
               <label className="caixa"><input type="checkbox" checked={f.acumulavel} onChange={(e) => mudar({ acumulavel: e.target.checked })} />Acumula com outras</label>
             </div>
-          </Cartao>
+          </section>
         </div>
-        <div className="grade">
+        <aside>
           <PainelEnsaio t={t} regras={r} />
           {id !== null && <Versoes id={id} atual={versao} aoTrazer={(x) => setF(paraForma(x))} />}
-        </div>
+        </aside>
       </div>
     </>
   )
@@ -109,7 +119,7 @@ function EscolhaAlvo(p: { titulo: string; vazio: string; alvo: Alvo; t: Tudo; ao
     <div className="grade alvo">
       <h3>{p.titulo}{!alvo.categorias.length && !alvo.produtos.length && <small className="mudo">{p.vazio}</small>}</h3>
       <div className="fichas">{categorias.map((c) => <Ficha key={c} ligada={alvo.categorias.includes(c)} aoTrocar={() => p.aoMudar({ ...alvo, categorias: alvo.categorias.includes(c) ? sem(alvo.categorias, c) : [...alvo.categorias, c] })}>{c}</Ficha>)}</div>
-      {alvo.produtos.map((id) => { const nome = p.t.produtos.find((x) => x.id === id)?.nome; return <div className="alvo-produto" key={id}><span>{nome}</span><Botao tipo="fantasma" pequeno aria-label={`Tirar ${nome}`} onClick={() => p.aoMudar({ ...alvo, produtos: sem(alvo.produtos, id) })}>×</Botao></div> })}
+      {alvo.produtos.map((id) => { const nome = p.t.produtos.find((x) => x.id === id)?.nome; return <div className="alvo-produto" key={id}><span>{nome}</span><button type="button" className="fechar" aria-label={`Tirar ${nome}`} onClick={() => p.aoMudar({ ...alvo, produtos: sem(alvo.produtos, id) })}>×</button></div> })}
       <select aria-label={`${p.titulo} produto`} value="" onChange={(e) => p.aoMudar({ ...alvo, produtos: [...alvo.produtos, Number(e.target.value)] })}>
         <option value="" disabled>Um produto</option>{p.t.produtos.filter((x) => !alvo.produtos.includes(x.id)).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
       </select>
@@ -132,32 +142,36 @@ function PainelEnsaio({ t, regras }: { t: Tudo; regras: Regras }) {
   }, [corpo])
   const custo = e.dados?.unidades.reduce((s, u) => s + u.qtd * (t.brindes.find((b) => b.id === u.brindeId)?.custo ?? 0), 0) ?? 0
   return (
-    <Cartao titulo="Nos últimos 30 dias" className="ensaio">
+    <section className="ensaio">
+      <h2>Nos últimos 30 dias</h2>
       {e.erro && <div className="erro">{e.erro}</div>}
       {!e.erro && !e.dados && <div className="carregando" role="status" aria-label="Carregando"><i /><i /></div>}
       {e.dados && (
         <>
-          <p><b>{numero(e.dados.ganham)}</b> de {numero(e.dados.pedidos)} pedidos ganhariam{e.dados.pedidos > 0 && ` (${pct(e.dados.ganham / e.dados.pedidos, 0)})`}</p>
-          <Barras formato={numero} itens={e.dados.faixas.map((f) => ({ rotulo: dinheiro(f.minimo), valor: f.pedidos }))} />
+          <p className="ensaio-ganham"><b>{numero(e.dados.ganham)}</b><span>de {numero(e.dados.pedidos)} pedidos ganhariam{e.dados.pedidos > 0 && ` (${pct(e.dados.ganham / e.dados.pedidos, 0)})`}</span></p>
+          <ul className="ensaio-faixas">{e.dados.faixas.map((f, i) => {
+            const b = t.brindes.find((x) => x.id === regras.faixas[i]?.brindeId)
+            return <li key={i}><Objeto nome={b?.icone} tam={34} /><span>{dinheiro(f.minimo)}</span><i style={{ '--v': f.pedidos / Math.max(1, ...e.dados!.faixas.map((x) => x.pedidos)) } as CSSProperties} /><b>{f.pedidos}</b></li>
+          })}</ul>
           <dl className="gasto">
-            {e.dados.unidades.map((u) => { const b = t.brindes.find((x) => x.id === u.brindeId); return <div key={u.brindeId}><dt>{b?.nome}</dt><dd>{u.qtd} un.<small className={b && b.livre < u.qtd ? 'tom-ruim' : 'mudo'}>{b?.livre} livres</small></dd></div> })}
-            <div><dt>Custo</dt><dd>{dinheiro(custo)}</dd></div>
+            {e.dados.unidades.map((u) => { const b = t.brindes.find((x) => x.id === u.brindeId); return <div key={u.brindeId}><dt>{b?.nome}</dt><dd>{u.qtd} un.<small className={b && b.livre < u.qtd ? 'falta-livre' : ''}>{b?.livre} livres</small></dd></div> })}
+            <div className="gasto-total"><dt>Custo</dt><dd>{dinheiro(custo)}</dd></div>
           </dl>
-          <small className="mudo">Sozinha, sem as outras campanhas nem falta de estoque</small>
+          <small>Sozinha, sem as outras campanhas nem falta de estoque</small>
         </>
       )}
-    </Cartao>
+    </section>
   )
 }
 
 function Versoes(p: { id: number; atual: number; aoTrazer: (r: Regras) => void }) {
   const v = useDados<{ versao: number; regras: Regras; em: string }[]>(`/api/campanhas/${p.id}/versoes`)
   return (
-    <Cartao titulo="Versões"><Estado {...v}>
+    <section><h2>Versões</h2><Estado {...v}>
       <ul className="versoes">{v.dados?.map((x, i) => {
         const antes = v.dados![i + 1]
         return <li key={x.versao}><span><b>{x.versao}</b> {antes ? `Mudou ${mudou(antes.regras, x.regras) || 'nada'}` : 'Criada'}<small>{dataHora(x.em)}</small></span>{x.versao === p.atual ? <Selo tom="bom">Atual</Selo> : <Botao pequeno onClick={() => p.aoTrazer(x.regras)}>Trazer</Botao>}</li>
       })}</ul>
-    </Estado></Cartao>
+    </Estado></section>
   )
 }

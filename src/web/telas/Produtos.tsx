@@ -2,21 +2,25 @@ import { useState } from 'react'
 import { useTudo, type ProdutoVisto } from '../dados.ts'
 import { api } from '../kit/api.ts'
 import { dinheiro } from '../kit/formato.ts'
-import { Botao, Campo, Cartao, Dialogo, Estado, Selo, Tabela, Topo, avisar, tentar } from '../kit/ui.tsx'
+import { Botao, Campo, Dialogo, Estado, Topo, Vazio, avisar, tentar } from '../kit/ui.tsx'
 import { Dinheiro } from '../pecas.tsx'
 
 export function Produtos() {
   const tudo = useTudo()
   const [aberto, setAberto] = useState<ProdutoVisto | 'novo' | null>(null)
+  const lista = tudo.dados?.produtos ?? []
   return (
-    <>
+    <div className="pagina cardapio-tela">
       <Topo titulo="Produtos"><Botao tipo="primario" onClick={() => setAberto('novo')}>Novo produto</Botao></Topo>
-      <Cartao><Estado {...tudo}><Tabela linhas={tudo.dados?.produtos ?? []} chave={(p) => p.id} aoAbrir={setAberto} vazio="Nenhum produto" colunas={[
-        { titulo: 'Produto', ver: (p) => <><b>{p.nome}</b><small>{p.sku}</small></> }, { titulo: 'Categoria', ver: (p) => p.categoria },
-        { titulo: 'Situação', ver: (p) => <Selo tom={p.ativo ? 'bom' : 'neutro'}>{p.ativo ? 'À venda' : 'Fora'}</Selo> }, { titulo: 'Preço', num: true, ver: (p) => dinheiro(p.preco) },
-      ]} /></Estado></Cartao>
+      <Estado {...tudo}>
+        {!lista.length ? <Vazio>Nenhum produto</Vazio> : <div className="cardapio">{[...Map.groupBy(lista, (x) => x.categoria)].map(([categoria, itens]) => (
+          <section key={categoria}><h2>{categoria}</h2><ul>{itens.map((x) => (
+            <li key={x.id}><button type="button" className={x.ativo ? '' : 'fora'} onClick={() => setAberto(x)}><span>{x.nome}</span><i aria-hidden="true" /><b>{dinheiro(x.preco)}</b><small>{x.sku}{!x.ativo && ', fora de venda'}</small></button></li>
+          ))}</ul></section>
+        ))}</div>}
+      </Estado>
       {aberto && <Cadastro p={aberto === 'novo' ? undefined : aberto} categorias={[...new Set(tudo.dados?.produtos.map((x) => x.categoria))]} aoFechar={() => setAberto(null)} aoGravar={() => { setAberto(null); void tudo.recarregar() }} />}
-    </>
+    </div>
   )
 }
 
