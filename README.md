@@ -2,6 +2,8 @@
 
 Regras de brinde por campanha, com um simulador de carrinho que mostra o que o cliente ganha, por que ganha e quanto falta para o próximo brinde.
 
+**[Abrir no navegador](https://victormenegate.github.io/projetos/motor-brindes/)**, sem instalar nada. Feito com React, TypeScript, API REST em Node.js, SQL, testes automatizados, Docker e integração contínua.
+
 ![Simulador: o carrinho numa bandeja, o pacote aberto com os brindes ganhos, o valor que falta e a fita com as faixas da campanha](docs/inicio.png)
 
 A loja, os produtos, os clientes e os canais são fictícios. Não há integração com loja virtual nem marketplace.
