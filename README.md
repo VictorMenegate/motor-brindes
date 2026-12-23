@@ -2,7 +2,7 @@
 
 Regras de brinde por campanha, com um simulador de carrinho que mostra o que o cliente ganha, por que ganha e quanto falta para o próximo brinde.
 
-![Simulador: brindes do carrinho, o que falta para o próximo e cada campanha com as sete condições](docs/inicio.png)
+![Simulador: o carrinho numa bandeja, o pacote aberto com os brindes ganhos, o valor que falta e a fita com as faixas da campanha](docs/inicio.png)
 
 A loja, os produtos, os clientes e os canais são fictícios. Não há integração com loja virtual nem marketplace.
 
@@ -14,7 +14,9 @@ A loja, os produtos, os clientes e os canais são fictícios. Não há integraç
 - **Estoque de brindes**: reserva ao confirmar o pedido, devolução ao cancelar, entradas, ajustes e o extrato de cada brinde.
 - **Auditoria**: refaz a conta dos pedidos e aponta brinde faltando, a mais ou errado, com o motivo. Dá para corrigir o pedido ou aceitar a diferença com uma justificativa.
 
-![Auditoria: o que devia ir, o que foi e por quê](docs/auditoria.png)
+![Campanhas: cada uma é um rolo de papel com estampa própria, estendido nas datas em que vale](docs/campanhas.png)
+
+![Auditoria: o que devia ir de um lado, o que foi do outro, e o motivo](docs/auditoria.png)
 
 ## Como rodar
 
